@@ -9,6 +9,7 @@ import java.util.Locale
 object TimerPrefs {
     private const val FILE = "parve_timer"
     private const val KEY_END_TIME = "end_time_millis"
+    private const val KEY_START_TIME = "start_time_millis"
     private const val KEY_ACTIVE_MODE = "active_mode"
     private const val KEY_SHOW_BESARI_ICON = "show_besari_icon"
     private const val KEY_SHOW_HALAVI_ICON = "show_halavi_icon"
@@ -37,13 +38,17 @@ object TimerPrefs {
         return Mode.fromKey(prefs(context).getString(KEY_ACTIVE_MODE, null)) ?: Mode.BEEF
     }
 
-    fun setActive(context: Context, mode: Mode?, end: Long) {
+    fun setActive(context: Context, mode: Mode?, end: Long, start: Long = 0L) {
         // commit() so the state is on disk before a receiver/process may die.
         prefs(context).edit()
             .putLong(KEY_END_TIME, if (mode == null) 0L else end)
+            .putLong(KEY_START_TIME, if (mode == null) 0L else start)
             .putString(KEY_ACTIVE_MODE, mode?.key)
             .commit()
     }
+
+    /** When the running timer started counting (0 if unknown). */
+    fun startTimeMillis(context: Context): Long = prefs(context).getLong(KEY_START_TIME, 0L)
 
     fun isRunning(context: Context): Boolean = endTimeMillis(context) > 0L
 
@@ -124,6 +129,17 @@ fun formatDuration(minutes: Int): String {
 /** Clock time in 24-hour format, e.g. "18:42". */
 fun formatClock(millis: Long): String =
     SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(millis))
+
+/**
+ * The moment for a chosen [hour]:[minute]: today, or yesterday if that time is still
+ * ahead (e.g. 23:30 chosen at 01:00 means last night).
+ */
+fun startAt(now: Long, hour: Int, minute: Int, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Long {
+    val current = java.time.Instant.ofEpochMilli(now).atZone(zone)
+    var start = current.withHour(hour).withMinute(minute).withSecond(0).withNano(0)
+    if (start.isAfter(current)) start = start.minusDays(1)
+    return start.toInstant().toEpochMilli()
+}
 
 /** H:MM:SS, rounded up so the countdown never shows 0:00:00 before the end. */
 fun formatRemaining(millis: Long): String {

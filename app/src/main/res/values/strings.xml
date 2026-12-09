@@ -8,6 +8,17 @@
     <string name="dairy">חלב</string>
     <string name="until">עד %1$s</string>
     <string name="parve_at">פרווה ב-%1$s</string>
+    <string name="started_at">התחיל ב-%1$s</string>
+    <string name="start_earlier">התחלתי קודם? בחירת שעת התחלה</string>
+    <string name="change_start">שינוי שעת ההתחלה</string>
+    <string name="start_time_title">מתי התחלתם לאכול?</string>
+    <string name="which_timer">איזה טיימר?</string>
+    <string name="will_be_parve">תהיו פרווה ב-%1$s</string>
+    <string name="started_yesterday">(התחלה אתמול)</string>
+    <string name="already_parve">לפי השעה הזו אתם כבר פרווה</string>
+    <string name="start_button">התחלה</string>
+    <string name="update">עדכון</string>
+    <string name="cancel">ביטול</string>
     <string name="parve_desc">אפשר לאכול בשר או חלב.</string>
     <string name="parve_short">בשר או חלב</string>
     <string name="parve_after_meat">הזמן עבר. אפשר לאכול חלבי!</string>

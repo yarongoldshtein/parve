@@ -292,6 +292,42 @@ class TimerTest {
     }
 
     @Test
+    fun startFromAnEarlierTime_countsFromThatTime() {
+        val now = System.currentTimeMillis()
+        val ateAt = now - 2 * 3_600_000L // two hours ago
+        assertTrue(TimerController.start(context, Mode.BEEF, ateAt))
+
+        assertEquals(ateAt, TimerPrefs.startTimeMillis(context))
+        assertEquals(ateAt + 6 * 3_600_000L, TimerPrefs.endTimeMillis(context)) // 4 hours left
+        assertTrue(timerNotification()!!.text()!!.endsWith(formatClock(ateAt + 6 * 3_600_000L)))
+        assertNotNull(nextAlarm())
+    }
+
+    @Test
+    fun startTimeWhoseWaitIsOver_startsNothing() {
+        val longAgo = System.currentTimeMillis() - 7 * 3_600_000L
+        assertFalse(TimerController.start(context, Mode.BEEF, longAgo)) // 6-hour wait already over
+        assertNull(TimerPrefs.activeMode(context))
+        assertNull(timerNotification())
+        assertNull(parveNotification())
+    }
+
+    @Test
+    fun changingTheStartMovesTheEndAndTheNotification() {
+        val now = System.currentTimeMillis()
+        TimerController.start(context, Mode.DAIRY) // 30 minutes from now
+        assertTrue(TimerController.changeStart(context, now - 20 * 60_000L)) // actually 20 minutes ago
+        assertEquals(Mode.DAIRY, TimerPrefs.activeMode(context))
+        assertEquals(now + 10 * 60_000L, TimerPrefs.endTimeMillis(context))
+        assertEquals(1, timerNotifications().size)
+
+        assertFalse(TimerController.changeStart(context, now - 40 * 60_000L)) // would already be over
+        assertEquals(now + 10 * 60_000L, TimerPrefs.endTimeMillis(context)) // unchanged
+        TimerController.finish(context, stoppedEarly = true)
+        assertFalse(TimerController.changeStart(context, now)) // nothing running
+    }
+
+    @Test
     fun receiver_earlyAlarmReschedulesInsteadOfFinishing() {
         TimerController.start(context, Mode.BEEF)
         receive(TimerReceiver.ACTION_FINISH)

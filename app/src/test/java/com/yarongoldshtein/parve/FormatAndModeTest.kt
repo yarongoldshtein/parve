@@ -22,6 +22,18 @@ class FormatAndModeTest {
     }
 
     @Test
+    fun startAt_isTodayOrYesterday() {
+        val zone = java.time.ZoneId.of("Asia/Jerusalem")
+        fun at(day: Int, h: Int, m: Int) =
+            java.time.ZonedDateTime.of(2026, 12, day, h, m, 0, 0, zone).toInstant().toEpochMilli()
+        val now = at(9, 20, 15)
+        assertEquals(at(9, 18, 30), startAt(now, 18, 30, zone)) // earlier today
+        assertEquals(at(9, 20, 15), startAt(now, 20, 15, zone)) // this very minute
+        assertEquals(at(8, 23, 0), startAt(now, 23, 0, zone)) // still ahead today, so last night
+        assertEquals(at(9, 23, 30), startAt(at(10, 1, 0), 23, 30, zone)) // 01:00, chose 23:30
+    }
+
+    @Test
     fun formatClock_is24Hour() {
         fun at(hour: Int, minute: Int) = java.util.Calendar.getInstance().apply {
             set(2026, 0, 1, hour, minute, 0)

@@ -44,8 +44,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -145,10 +150,15 @@ private fun TimerScreen(onOpenSettings: () -> Unit) {
     }
     var shown by remember { mutableStateOf(TimerPrefs.shownModes(context)) }
     var pendingMode by remember { mutableStateOf<Mode?>(null) }
+    var pendingStart by remember { mutableStateOf<Long?>(null) }
+    var startTime by remember { mutableLongStateOf(TimerPrefs.startTimeMillis(context)) }
+    /** null: closed; false: choose a timer and a start time; true: change the running timer's start. */
+    var startDialog by remember { mutableStateOf<Boolean?>(null) }
 
     fun refresh() {
         mode = TimerPrefs.activeMode(context)
         endTime = TimerPrefs.endTimeMillis(context)
+        startTime = TimerPrefs.startTimeMillis(context)
         durations = Mode.entries.associateWith { TimerPrefs.durationMinutes(context, it) }
         shown = TimerPrefs.shownModes(context)
     }
@@ -171,21 +181,24 @@ private fun TimerScreen(onOpenSettings: () -> Unit) {
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) {
-        pendingMode?.let { TimerController.start(context, it) }
+        pendingMode?.let { TimerController.start(context, it, pendingStart ?: System.currentTimeMillis()) }
         pendingMode = null
+        pendingStart = null
         refresh()
     }
 
-    fun startTimer(m: Mode) {
+    /** Starts [m] counted from [start] (now unless the user picked an earlier time). */
+    fun startTimer(m: Mode, start: Long = System.currentTimeMillis()) {
         val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(
                 context, Manifest.permission.POST_NOTIFICATIONS
             ) != PackageManager.PERMISSION_GRANTED
         if (needsPermission) {
             pendingMode = m
+            pendingStart = start
             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            TimerController.start(context, m)
+            TimerController.start(context, m, start)
             refresh()
         }
     }
@@ -227,6 +240,14 @@ private fun TimerScreen(onOpenSettings: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text(formatRemaining(endTime - now), fontSize = 40.sp, fontWeight = FontWeight.Medium)
                 Text(stringResource(R.string.parve_at, formatClock(endTime)), style = MaterialTheme.typography.bodyLarge)
+                if (startTime > 0) {
+                    Text(
+                        stringResource(R.string.started_at, formatClock(startTime)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(onClick = { startDialog = true }) { Text(stringResource(R.string.change_start)) }
             } else {
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -249,7 +270,9 @@ private fun TimerScreen(onOpenSettings: () -> Unit) {
                 }
                 Spacer(Modifier.height(12.dp))
             }
+            TextButton(onClick = { startDialog = false }) { Text(stringResource(R.string.start_earlier)) }
             if (active != null) {
+                Spacer(Modifier.height(4.dp))
                 OutlinedButton(
                     onClick = {
                         TimerController.finish(context, stoppedEarly = true)
@@ -260,6 +283,99 @@ private fun TimerScreen(onOpenSettings: () -> Unit) {
             }
         }
     }
+
+    startDialog?.let { editing ->
+        StartTimeDialog(
+            modes = shown,
+            fixedMode = if (editing) active else null,
+            initialStart = if (editing && startTime > 0) startTime else System.currentTimeMillis(),
+            endFor = { m, start -> TimerController.endFor(context, m, start) },
+            onDismiss = { startDialog = null },
+            onConfirm = { m, start ->
+                startDialog = null
+                if (editing) {
+                    TimerController.changeStart(context, start)
+                    refresh()
+                } else {
+                    startTimer(m, start)
+                }
+            },
+        )
+    }
+}
+
+/**
+ * Choose a timer (unless [fixedMode] is set) and when it started. Times later than now
+ * count as yesterday. Shows when you'll be PARVE, and won't start a wait that's already over.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StartTimeDialog(
+    modes: List<Mode>,
+    fixedMode: Mode?,
+    initialStart: Long,
+    endFor: (Mode, Long) -> Long,
+    onDismiss: () -> Unit,
+    onConfirm: (Mode, Long) -> Unit,
+) {
+    val initial = remember { java.util.Calendar.getInstance().apply { timeInMillis = initialStart } }
+    val time = rememberTimePickerState(
+        initialHour = initial.get(java.util.Calendar.HOUR_OF_DAY),
+        initialMinute = initial.get(java.util.Calendar.MINUTE),
+        is24Hour = true,
+    )
+    var chosen by remember { mutableStateOf(fixedMode ?: modes.singleOrNull()) }
+    val now = System.currentTimeMillis()
+    val start = startAt(now, time.hour, time.minute)
+    val end = chosen?.let { endFor(it, start) }
+    val yesterday = java.time.Instant.ofEpochMilli(start).atZone(java.time.ZoneId.systemDefault()).toLocalDate() !=
+        java.time.LocalDate.now()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (fixedMode != null) R.string.change_start else R.string.start_time_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (fixedMode == null) {
+                    Text(stringResource(R.string.which_timer), style = MaterialTheme.typography.titleSmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        modes.forEach { m ->
+                            FilterChip(
+                                selected = chosen == m,
+                                onClick = { chosen = m },
+                                label = { Text(stringResource(m.foodRes)) },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+                // The clock face reads left-to-right even in the Hebrew layout.
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    TimePicker(state = time)
+                }
+                val message = when {
+                    end == null -> null
+                    end <= now -> stringResource(R.string.already_parve)
+                    else -> stringResource(R.string.will_be_parve, formatClock(end)) +
+                        if (yesterday) " " + stringResource(R.string.started_yesterday) else ""
+                }
+                if (message != null) {
+                    Text(
+                        message,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (end != null && end <= now) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = chosen != null && end != null && end > now,
+                onClick = { chosen?.let { onConfirm(it, start) } },
+            ) { Text(stringResource(if (fixedMode != null) R.string.update else R.string.start_button)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -8,15 +8,29 @@ import android.os.Build
 
 object TimerController {
 
-    /** Starts [mode]'s timer, replacing any timer that is already running. */
-    fun start(context: Context, mode: Mode) {
-        val minutes = TimerPrefs.durationMinutes(context, mode)
-        val end = System.currentTimeMillis() + minutes * 60_000L
-        TimerPrefs.setActive(context, mode, end)
+    /**
+     * Starts [mode]'s timer counted from [startMillis] (default: now), replacing any timer
+     * that is already running. Returns false, and changes nothing, if that wait is already over.
+     */
+    fun start(context: Context, mode: Mode, startMillis: Long = System.currentTimeMillis()): Boolean {
+        val end = endFor(context, mode, startMillis)
+        if (end <= System.currentTimeMillis()) return false
+        TimerPrefs.setActive(context, mode, end, startMillis)
         Notifications.cancelParve(context)
         Notifications.showTimer(context, mode, end)
         scheduleAlarm(context, end)
         BaseWidget.updateAll(context)
+        return true
+    }
+
+    /** When a timer of [mode] started at [startMillis] would end. */
+    fun endFor(context: Context, mode: Mode, startMillis: Long): Long =
+        startMillis + TimerPrefs.durationMinutes(context, mode) * 60_000L
+
+    /** Moves the running timer's start time (and so its end). False if nothing runs or it'd be over. */
+    fun changeStart(context: Context, startMillis: Long): Boolean {
+        val mode = TimerPrefs.activeMode(context) ?: return false
+        return start(context, mode, startMillis)
     }
 
     /** Back to PARVE: removes the status-bar icon and sends the PARVE push. */
