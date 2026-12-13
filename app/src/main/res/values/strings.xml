@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Parve</string>
+    <string name="app_name">פרווה</string>
     <string name="besari">בשרי</string>
     <string name="halavi">חלבי</string>
     <string name="parve">פרווה</string>
@@ -48,8 +48,8 @@
     <string name="art_hint">הקישו על הציור</string>
     <string name="moo">מוווו!</string>
     <string name="status_bar">שורת המצב</string>
-    <string name="welcome_title">ברוכים הבאים ל-Parve</string>
-    <string name="welcome_text">Parve עוזר לדעת מתי אפשר לאכול חלבי אחרי בשר, ובשרי אחרי חלב. כדי שזה יעבוד הכי טוב, כדאי לאשר שתי הרשאות:</string>
+    <string name="welcome_title">ברוכים הבאים לפרווה</string>
+    <string name="welcome_text">פרווה עוזר לדעת מתי אפשר לאכול חלבי אחרי בשר, ובשרי אחרי חלב. כדי שזה יעבוד הכי טוב, כדאי לאשר שתי הרשאות:</string>
     <string name="perm_notifications_title">התראות</string>
     <string name="perm_notifications_desc">כדי להציג את הטיימר בשורת המצב ולהודיע כשחוזרים להיות פרווה.</string>
     <string name="perm_notifications_button">אישור התראות</string>
@@ -82,8 +82,8 @@
     <string name="channel_parve_desc">מודיע כשהטיימר מסתיים וחוזרים להיות פרווה</string>
     <string name="widget_description">מציג פרווה / בשרי / חלבי ומפעיל טיימרים</string>
     <string name="widget_mini_description">מציג פרווה / בשרי / חלבי ואת הזמן שנותר</string>
-    <string name="widget_large">Parve (גדול)</string>
-    <string name="widget_strip">Parve (פס)</string>
-    <string name="widget_square">Parve (ריבוע)</string>
-    <string name="widget_mini">Parve (קטן)</string>
+    <string name="widget_large">פרווה (גדול)</string>
+    <string name="widget_strip">פרווה (פס)</string>
+    <string name="widget_square">פרווה (ריבוע)</string>
+    <string name="widget_mini">פרווה (קטן)</string>
 </resources>
