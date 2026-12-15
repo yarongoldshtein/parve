@@ -41,18 +41,43 @@ Everything needed to publish Parve on Google Play. Images are in this folder; th
 
 ## App content forms
 
-**Data safety**
-- Does the app collect or share user data? **No.** The app has no internet access; settings and timers stay on the phone.
+### Data safety
 
-**Content rating (IARC questionnaire)**
-- Category: *Utility, productivity, communication or other*. Answer **No** to every question (no violence, sexual content, language, drugs, gambling, user interaction, location sharing, or purchases). Expected rating: everyone (3+).
+Play Console → *App content → Data safety*. The first screen, *Data collection and security*:
+1. "Does your app collect or share any of the required user data types?" → **No** (the app has no internet access)
+2. *Next → Save*. Done.
 
-**Target audience:** 18 and over (avoids the extra Families-policy requirements; the app is meant for adults).
+### Content rating
 
-**Other declarations**
-- Ads: **No ads.**
-- App access: **All functionality is available without special access.**
-- Permissions: `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM` (optional, for an on-time PARVE notification; the core function is a timer), `RECEIVE_BOOT_COMPLETED` (keeps a running timer after reboot). No foreground-service or location declarations are needed.
+*App content → Content rating → Start questionnaire*:
+1. Category: *Utility, productivity, communication or other*.
+2. Answer **No** to every question (violence, sexual content, language, controlled substances, gambling, user interaction, sharing location with other users, digital purchases).
+3. *Save → Submit*. Expected rating: everyone (3+).
+
+### Target audience and content
+
+*App content → Target audience and content* → age groups: tick only **18 and over**. When asked whether the app could unintentionally appeal to children → **No**.
+
+### Permissions in this app
+
+`POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM` (optional, for an on-time PARVE notification), `RECEIVE_BOOT_COMPLETED` (keeps a running timer after reboot).
+
+## Common questions in Play Console
+
+| Play Console asks | Answer |
+|---|---|
+| Advertising ID: does your app use advertising ID? | **No** |
+| Health apps | **My app does not have any health features** |
+| Financial features | **My app doesn't provide any financial features** |
+| Government apps | **No** |
+| News apps | **No** |
+| Ads: does your app contain ads? | **No, my app does not contain ads** |
+| App access | **All functionality in my app is available without any access restrictions** |
+| Exact alarms (`SCHEDULE_EXACT_ALARM`) | Core functionality: **timer**. Usually no form is needed (Google requires one only for `USE_EXACT_ALARM`, which the app doesn't use). |
+| Foreground service | Nothing to declare: the app doesn't use one |
+| "Target API level" warning | Nothing to do: the app targets the latest Android (API 36) |
+
+If Play Console adds a question that isn't here: the app has **no ads, no account, no payments, no health or finance features**, and the only data that leaves the phone is what is declared in Data safety above.
 
 ## Release steps (account owner)
 
